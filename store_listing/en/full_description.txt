@@ -1,0 +1,27 @@
+Hydro Reminder helps you stay hydrated throughout the day with smart reminders and beautiful tracking.
+
+FEATURES:
+
+- Track daily water intake with one tap
+- Beautiful progress circle showing your daily goal
+- Smart reminders at customizable intervals
+- Weekly and monthly statistics with charts
+- Dark mode support
+- Available in English and Arabic
+
+WHY HYDRATE?
+
+Proper hydration is essential for your health. It helps maintain energy levels, supports brain function, and keeps your body running smoothly. Hydro Reminder makes it easy to build healthy hydration habits.
+
+HOW IT WORKS:
+
+1. Set your daily water goal
+2. Tap to log each glass of water
+3. Get gentle reminders throughout the day
+4. Track your progress with beautiful charts
+
+PREMIUM FEATURES:
+
+Upgrade to Pro for an ad-free experience and support continued development.
+
+Stay healthy, stay hydrated!
