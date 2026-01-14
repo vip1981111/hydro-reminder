@@ -58,17 +58,47 @@ void main() async {
   await waterProvider.init();
   waterProvider.setDailyGoal(settingsProvider.dailyGoal);
 
+  // Add demo data for screenshots - REMOVE AFTER SCREENSHOTS
+  await waterProvider.addDemoData();
+
   // Set preferred orientations
   await SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
   ]);
 
+  // Force dark status bar icons for light background (screenshots)
+  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: Brightness.dark, // Dark icons for light background
+    statusBarBrightness: Brightness.light, // iOS: light background = dark icons
+  ));
+
   runApp(const HydroReminderApp());
 }
 
-class HydroReminderApp extends StatelessWidget {
+class HydroReminderApp extends StatefulWidget {
   const HydroReminderApp({super.key});
+
+  @override
+  State<HydroReminderApp> createState() => _HydroReminderAppState();
+}
+
+class _HydroReminderAppState extends State<HydroReminderApp> {
+  @override
+  void initState() {
+    super.initState();
+    // Request ATT after the first frame is rendered (Apple requirement)
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _initializeAttAndAds();
+    });
+  }
+
+  Future<void> _initializeAttAndAds() async {
+    // Wait for UI to be fully visible before showing ATT dialog
+    await Future.delayed(const Duration(milliseconds: 500));
+    await AdService().requestAttAndLoadAds();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -84,7 +114,7 @@ class HydroReminderApp extends StatelessWidget {
             debugShowCheckedModeBanner: false,
             theme: AppTheme.lightTheme,
             darkTheme: AppTheme.darkTheme,
-            themeMode: settings.themeMode,
+            themeMode: ThemeMode.light, // Force light mode for screenshots
             locale: settings.appLocale,
             supportedLocales: AppLocalizations.supportedLocales,
             localizationsDelegates: const [

@@ -12,7 +12,6 @@ class BannerAdWidget extends StatefulWidget {
 }
 
 class _BannerAdWidgetState extends State<BannerAdWidget> {
-  final AdService _adService = AdService();
   BannerAd? _bannerAd;
   bool _isLoaded = false;
 
@@ -22,31 +21,47 @@ class _BannerAdWidgetState extends State<BannerAdWidget> {
     _loadAd();
   }
 
-  void _loadAd() {
-    if (_adService.isPremium) return;
+  @override
+  void dispose() {
+    _bannerAd?.dispose();
+    super.dispose();
+  }
 
-    if (_adService.bannerAd != null && _adService.isBannerAdLoaded) {
-      setState(() {
-        _bannerAd = _adService.bannerAd;
-        _isLoaded = true;
-      });
-    } else {
-      _adService.loadBannerAd().then((ad) {
-        if (mounted && ad != null) {
-          setState(() {
-            _bannerAd = ad;
-            _isLoaded = true;
-          });
-        }
-      });
-    }
+  void _loadAd() {
+    final adService = AdService();
+    if (adService.isPremium || adService.adsDisabled) return;
+
+    _bannerAd = BannerAd(
+      adUnitId: adService.bannerAdUnitId,
+      size: AdSize.banner,
+      request: const AdRequest(),
+      listener: BannerAdListener(
+        onAdLoaded: (ad) {
+          if (mounted) {
+            setState(() {
+              _isLoaded = true;
+            });
+          }
+        },
+        onAdFailedToLoad: (ad, error) {
+          ad.dispose();
+          if (mounted) {
+            setState(() {
+              _bannerAd = null;
+              _isLoaded = false;
+            });
+          }
+        },
+      ),
+    );
+    _bannerAd!.load();
   }
 
   @override
   Widget build(BuildContext context) {
     return Consumer<SettingsProvider>(
       builder: (context, settings, child) {
-        if (settings.isPremium) {
+        if (settings.isPremium || AdService().adsDisabled) {
           return const SizedBox.shrink();
         }
 

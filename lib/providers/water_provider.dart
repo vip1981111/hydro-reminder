@@ -184,4 +184,47 @@ class WaterProvider extends ChangeNotifier {
       }
     }
   }
+
+  /// Add demo data for screenshots - REMOVE AFTER SCREENSHOTS
+  Future<void> addDemoData() async {
+    final now = DateTime.now();
+
+    // Today: 1250ml (62.5%)
+    final todayKey = DailyRecord.getDateKey(now);
+    var todayRec = DailyRecord(
+      date: DateTime(now.year, now.month, now.day),
+      goal: _dailyGoal,
+      totalAmount: 1250,
+      entries: [
+        WaterIntake.create(amount: 250, type: WaterType.mediumCup),
+        WaterIntake.create(amount: 250, type: WaterType.mediumCup),
+        WaterIntake.create(amount: 250, type: WaterType.mediumCup),
+        WaterIntake.create(amount: 500, type: WaterType.bottle),
+      ],
+    );
+    await _recordsBox.put(todayKey, todayRec);
+
+    // Past days data
+    final daysData = [
+      (1, 2000),  // Yesterday: 100%
+      (2, 1500),  // 2 days ago
+      (3, 1750),  // 3 days ago
+      (4, 2000),  // 4 days ago: 100%
+      (5, 1800),  // 5 days ago
+      (6, 1600),  // 6 days ago
+    ];
+
+    for (final (daysAgo, amount) in daysData) {
+      final date = now.subtract(Duration(days: daysAgo));
+      final key = DailyRecord.getDateKey(date);
+      final record = DailyRecord(
+        date: DateTime(date.year, date.month, date.day),
+        goal: _dailyGoal,
+        totalAmount: amount,
+      );
+      await _recordsBox.put(key, record);
+    }
+
+    _loadTodayRecord();
+  }
 }

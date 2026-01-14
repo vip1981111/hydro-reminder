@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'package:app_tracking_transparency/app_tracking_transparency.dart';
 
 class AdService {
   static final AdService _instance = AdService._internal();
@@ -28,15 +29,19 @@ class AdService {
   static const String _prodInterstitialIdIOS = 'ca-app-pub-2246849300811913/8434928091';
   static const String _prodInterstitialIdAndroid = 'ca-app-pub-2246849300811913/6981589084';
 
-  // Set to false for production
+  // Set to false for production, true for testing
   static const bool _useTestAds = false;
 
+  // Set to true to disable all ads (for screenshots/recording)
+  static const bool _disableAds = true;
+
   bool get isPremium => _isPremium;
+  bool get adsDisabled => _disableAds;
   bool get isBannerAdLoaded => _isBannerAdLoaded;
   bool get isInterstitialAdLoaded => _isInterstitialAdLoaded;
   BannerAd? get bannerAd => _bannerAd;
 
-  String get _bannerAdUnitId {
+  String get bannerAdUnitId {
     if (_useTestAds) {
       return Platform.isIOS ? _testBannerIdIOS : _testBannerIdAndroid;
     }
@@ -50,15 +55,53 @@ class AdService {
     return Platform.isIOS ? _prodInterstitialIdIOS : _prodInterstitialIdAndroid;
   }
 
-  Future<void> init() async {
+  bool _attRequested = false;
+
+  /// Initialize AdMob SDK only (call this early in main())
+  Future<void> initSdk() async {
     if (_isInitialized) return;
+
+    if (_disableAds) {
+      _isInitialized = true;
+      return;
+    }
 
     await MobileAds.instance.initialize();
     _isInitialized = true;
+  }
 
-    if (!_isPremium) {
+  /// Request ATT and load ads (call this AFTER app UI is visible)
+  Future<void> requestAttAndLoadAds() async {
+    if (_disableAds || _attRequested) return;
+    _attRequested = true;
+
+    // Request ATT permission on iOS
+    if (Platform.isIOS) {
+      await _requestTrackingAuthorization();
+    }
+
+    // Now load ads after ATT response
+    if (!_isPremium && _isInitialized) {
       await loadBannerAd();
       await loadInterstitialAd();
+    }
+  }
+
+  /// Legacy init method for compatibility
+  Future<void> init() async {
+    await initSdk();
+  }
+
+  Future<void> _requestTrackingAuthorization() async {
+    // Check current status first
+    final status = await AppTrackingTransparency.trackingAuthorizationStatus;
+
+    // Only request if not determined yet (first launch)
+    if (status == TrackingStatus.notDetermined) {
+      // Apple requires ATT dialog to appear AFTER app UI is visible
+      // Wait 1.5 seconds to ensure the UI is fully rendered
+      await Future.delayed(const Duration(milliseconds: 1500));
+      await AppTrackingTransparency.requestTrackingAuthorization();
     }
   }
 
@@ -71,10 +114,10 @@ class AdService {
   }
 
   Future<BannerAd?> loadBannerAd() async {
-    if (_isPremium) return null;
+    if (_isPremium || _disableAds) return null;
 
     _bannerAd = BannerAd(
-      adUnitId: _bannerAdUnitId,
+      adUnitId: bannerAdUnitId,
       size: AdSize.banner,
       request: const AdRequest(),
       listener: BannerAdListener(
@@ -100,7 +143,7 @@ class AdService {
   }
 
   Future<void> loadInterstitialAd() async {
-    if (_isPremium) return;
+    if (_isPremium || _disableAds) return;
 
     await InterstitialAd.load(
       adUnitId: _interstitialAdUnitId,
@@ -137,7 +180,7 @@ class AdService {
   }
 
   void onWaterAdded() {
-    if (_isPremium) return;
+    if (_isPremium || _disableAds) return;
 
     _waterAddCount++;
     if (_waterAddCount >= _interstitialInterval) {
@@ -147,7 +190,7 @@ class AdService {
   }
 
   Future<void> showInterstitialAd() async {
-    if (_isPremium) return;
+    if (_isPremium || _disableAds) return;
     if (!_isInterstitialAdLoaded || _interstitialAd == null) {
       await loadInterstitialAd();
       return;

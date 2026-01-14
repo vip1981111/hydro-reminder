@@ -168,7 +168,7 @@ class _HomeScreenState extends State<HomeScreen>
                           physics: const NeverScrollableScrollPhysics(),
                           crossAxisSpacing: 12,
                           mainAxisSpacing: 12,
-                          childAspectRatio: 0.75,
+                          childAspectRatio: 0.55,
                           children: [
                             WaterButton(
                               type: WaterType.smallCup,
@@ -239,7 +239,7 @@ class _HomeScreenState extends State<HomeScreen>
                     ),
                   ),
                 ),
-                if (!settingsProvider.isPremium) const BannerAdWidget(),
+                if (!settingsProvider.isPremium) BannerAdWidget(),
               ],
             ),
           ),
