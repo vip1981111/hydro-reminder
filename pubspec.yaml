@@ -1,7 +1,7 @@
 name: hydro_reminder
 description: Stay hydrated with smart water reminders
 publish_to: 'none'
-version: 1.0.1+5
+version: 1.0.2+10
 
 environment:
   sdk: ^3.10.3

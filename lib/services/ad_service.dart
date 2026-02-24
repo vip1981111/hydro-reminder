@@ -33,7 +33,7 @@ class AdService {
   static const bool _useTestAds = false;
 
   // Set to true to disable all ads (for screenshots/recording)
-  static const bool _disableAds = true;
+  static const bool _disableAds = false;
 
   bool get isPremium => _isPremium;
   bool get adsDisabled => _disableAds;

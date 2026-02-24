@@ -58,21 +58,11 @@ void main() async {
   await waterProvider.init();
   waterProvider.setDailyGoal(settingsProvider.dailyGoal);
 
-  // Add demo data for screenshots - REMOVE AFTER SCREENSHOTS
-  await waterProvider.addDemoData();
-
   // Set preferred orientations
   await SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
   ]);
-
-  // Force dark status bar icons for light background (screenshots)
-  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-    statusBarColor: Colors.transparent,
-    statusBarIconBrightness: Brightness.dark, // Dark icons for light background
-    statusBarBrightness: Brightness.light, // iOS: light background = dark icons
-  ));
 
   runApp(const HydroReminderApp());
 }
@@ -114,7 +104,7 @@ class _HydroReminderAppState extends State<HydroReminderApp> {
             debugShowCheckedModeBanner: false,
             theme: AppTheme.lightTheme,
             darkTheme: AppTheme.darkTheme,
-            themeMode: ThemeMode.light, // Force light mode for screenshots
+            themeMode: settings.themeMode,
             locale: settings.appLocale,
             supportedLocales: AppLocalizations.supportedLocales,
             localizationsDelegates: const [

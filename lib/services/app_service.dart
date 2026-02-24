@@ -8,7 +8,8 @@ class AppService {
   AppService._internal();
 
   // App Store / Play Store URLs
-  static const String _appStoreId = 'YOUR_APP_STORE_ID';
+  // TODO: Update after App Store approval
+  static const String _appStoreId = '0000000000';
   static const String _playStoreId = 'com.mohammedabdullah.hydroreminder';
 
   // Legal URLs
