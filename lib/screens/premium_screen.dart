@@ -15,7 +15,9 @@ class PremiumScreen extends StatefulWidget {
 
 class _PremiumScreenState extends State<PremiumScreen> {
   final PurchaseService _purchaseService = PurchaseService();
+  final AdService _adService = AdService();
   bool _isLoading = false;
+  bool _isWatchingAd = false;
 
   @override
   Widget build(BuildContext context) {
@@ -33,10 +35,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
                     AppColors.primary.withValues(alpha: 0.3),
                     AppColors.backgroundDark,
                   ]
-                : [
-                    AppColors.primary.withValues(alpha: 0.1),
-                    Colors.white,
-                  ],
+                : [AppColors.primary.withValues(alpha: 0.1), Colors.white],
           ),
         ),
         child: SafeArea(
@@ -155,6 +154,59 @@ class _PremiumScreenState extends State<PremiumScreen> {
                           ),
                         ),
                       ),
+                      if (!_adService.isPremium &&
+                          _adService.isRewardedAdLoaded) ...[
+                        const SizedBox(height: 24),
+                        const Divider(),
+                        const SizedBox(height: 16),
+                        Text(
+                          Localizations.localeOf(context).languageCode == 'ar'
+                              ? 'أو جرّب مجاناً'
+                              : 'Or try for free',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: isDark
+                                ? AppColors.textSecondaryDark
+                                : AppColors.textSecondaryLight,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 48,
+                          child: OutlinedButton.icon(
+                            onPressed: _isWatchingAd
+                                ? null
+                                : _handleWatchAdForTrial,
+                            icon: _isWatchingAd
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Text(
+                                    '\u{1F3AC}',
+                                    style: TextStyle(fontSize: 20),
+                                  ),
+                            label: Text(
+                              Localizations.localeOf(context).languageCode ==
+                                      'ar'
+                                  ? 'شاهد إعلان للتجربة المجانية'
+                                  : 'Watch ad for free trial',
+                              style: const TextStyle(fontSize: 15),
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: Colors.amber.shade700,
+                              side: BorderSide(color: Colors.amber.shade700),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -193,11 +245,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
               color: AppColors.primary.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
-            child: Icon(
-              icon,
-              color: AppColors.primary,
-              size: 24,
-            ),
+            child: Icon(icon, color: AppColors.primary, size: 24),
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -240,10 +288,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [
-            Colors.amber.shade400,
-            Colors.amber.shade600,
-          ],
+          colors: [Colors.amber.shade400, Colors.amber.shade600],
         ),
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
@@ -276,10 +321,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
           const SizedBox(height: 4),
           const Text(
             'Lifetime access',
-            style: TextStyle(
-              fontSize: 16,
-              color: Colors.black54,
-            ),
+            style: TextStyle(fontSize: 16, color: Colors.black54),
           ),
         ],
       ),
@@ -301,9 +343,9 @@ class _PremiumScreenState extends State<PremiumScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Purchase failed: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Purchase failed: $e')));
       }
     } finally {
       if (mounted) {
@@ -331,13 +373,55 @@ class _PremiumScreenState extends State<PremiumScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Restore failed: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Restore failed: $e')));
       }
     } finally {
       if (mounted) {
         setState(() => _isLoading = false);
+      }
+    }
+  }
+
+  Future<void> _handleWatchAdForTrial() async {
+    setState(() => _isWatchingAd = true);
+
+    try {
+      final rewarded = await _adService.showRewardedAd();
+      if (mounted) {
+        if (rewarded) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                Localizations.localeOf(context).languageCode == 'ar'
+                    ? 'تم! استمتع بتجربة بدون إعلانات مؤقتاً'
+                    : 'Done! Enjoy a temporary ad-free experience',
+              ),
+              backgroundColor: Colors.green,
+            ),
+          );
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                Localizations.localeOf(context).languageCode == 'ar'
+                    ? 'الإعلان غير متاح حالياً، حاول لاحقاً'
+                    : 'Ad not available right now, try again later',
+              ),
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error: $e')));
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isWatchingAd = false);
       }
     }
   }
