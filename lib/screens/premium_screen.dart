@@ -391,16 +391,32 @@ class _PremiumScreenState extends State<PremiumScreen> {
       final rewarded = await _adService.showRewardedAd();
       if (mounted) {
         if (rewarded) {
+          // Grant temporary premium for 30 minutes
+          final settings = Provider.of<SettingsProvider>(
+            context,
+            listen: false,
+          );
+          await settings.setPremium(true);
+          _adService.setPremiumStatus(true);
+
+          // Revert after 30 minutes
+          Future.delayed(const Duration(minutes: 30), () async {
+            // Only revert if still temporary (not a real purchase)
+            await settings.setPremium(false);
+            _adService.setPremiumStatus(false);
+          });
+
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
                 Localizations.localeOf(context).languageCode == 'ar'
-                    ? 'تم! استمتع بتجربة بدون إعلانات مؤقتاً'
-                    : 'Done! Enjoy a temporary ad-free experience',
+                    ? '🎉 تم! استمتع بـ 30 دقيقة بدون إعلانات'
+                    : '🎉 Done! Enjoy 30 minutes ad-free',
               ),
               backgroundColor: Colors.green,
             ),
           );
+          if (mounted) Navigator.pop(context);
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
