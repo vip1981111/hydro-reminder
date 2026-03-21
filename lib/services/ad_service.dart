@@ -28,6 +28,12 @@ class AdService {
   static const String _prodBannerIdAndroid = 'ca-app-pub-2246849300811913/8518688572';
   static const String _prodInterstitialIdIOS = 'ca-app-pub-2246849300811913/8434928091';
   static const String _prodInterstitialIdAndroid = 'ca-app-pub-2246849300811913/6981589084';
+  static const String _prodRewardedIdIOS = 'ca-app-pub-2246849300811913/2392989610';
+  static const String _prodRewardedIdAndroid = 'ca-app-pub-2246849300811913/1842325270';
+
+  // Test Rewarded IDs
+  static const String _testRewardedIdIOS = 'ca-app-pub-3940256099942544/1712485313';
+  static const String _testRewardedIdAndroid = 'ca-app-pub-3940256099942544/5224354917';
 
   // Set to false for production, true for testing
   static const bool _useTestAds = false;
@@ -35,10 +41,14 @@ class AdService {
   // Set to true to disable all ads (for screenshots/recording)
   static const bool _disableAds = false;
 
+  RewardedAd? _rewardedAd;
+  bool _isRewardedAdLoaded = false;
+
   bool get isPremium => _isPremium;
   bool get adsDisabled => _disableAds;
   bool get isBannerAdLoaded => _isBannerAdLoaded;
   bool get isInterstitialAdLoaded => _isInterstitialAdLoaded;
+  bool get isRewardedAdLoaded => _isRewardedAdLoaded;
   BannerAd? get bannerAd => _bannerAd;
 
   String get bannerAdUnitId {
@@ -46,6 +56,13 @@ class AdService {
       return Platform.isIOS ? _testBannerIdIOS : _testBannerIdAndroid;
     }
     return Platform.isIOS ? _prodBannerIdIOS : _prodBannerIdAndroid;
+  }
+
+  String get _rewardedAdUnitId {
+    if (_useTestAds) {
+      return Platform.isIOS ? _testRewardedIdIOS : _testRewardedIdAndroid;
+    }
+    return Platform.isIOS ? _prodRewardedIdIOS : _prodRewardedIdAndroid;
   }
 
   String get _interstitialAdUnitId {
@@ -84,6 +101,7 @@ class AdService {
     if (!_isPremium && _isInitialized) {
       await loadBannerAd();
       await loadInterstitialAd();
+      loadRewardedAd();
     }
   }
 
@@ -199,6 +217,57 @@ class AdService {
     await _interstitialAd?.show();
   }
 
+  // Rewarded Ad
+  void loadRewardedAd() {
+    if (_isPremium || _disableAds || !_isInitialized) return;
+
+    RewardedAd.load(
+      adUnitId: _rewardedAdUnitId,
+      request: const AdRequest(),
+      rewardedAdLoadCallback: RewardedAdLoadCallback(
+        onAdLoaded: (ad) {
+          _rewardedAd = ad;
+          _isRewardedAdLoaded = true;
+          ad.fullScreenContentCallback = FullScreenContentCallback(
+            onAdDismissedFullScreenContent: (ad) {
+              ad.dispose();
+              _rewardedAd = null;
+              _isRewardedAdLoaded = false;
+              loadRewardedAd();
+            },
+            onAdFailedToShowFullScreenContent: (ad, error) {
+              ad.dispose();
+              _rewardedAd = null;
+              _isRewardedAdLoaded = false;
+              loadRewardedAd();
+            },
+          );
+        },
+        onAdFailedToLoad: (error) {
+          _isRewardedAdLoaded = false;
+          Future.delayed(const Duration(minutes: 1), loadRewardedAd);
+        },
+      ),
+    );
+  }
+
+  Future<bool> showRewardedAd() async {
+    if (!_isRewardedAdLoaded || _rewardedAd == null) {
+      loadRewardedAd();
+      return false;
+    }
+
+    bool rewarded = false;
+    await _rewardedAd!.show(
+      onUserEarnedReward: (_, reward) {
+        rewarded = true;
+      },
+    );
+    _rewardedAd = null;
+    _isRewardedAdLoaded = false;
+    return rewarded;
+  }
+
   void disposeBannerAd() {
     _bannerAd?.dispose();
     _bannerAd = null;
@@ -211,8 +280,15 @@ class AdService {
     _isInterstitialAdLoaded = false;
   }
 
+  void disposeRewardedAd() {
+    _rewardedAd?.dispose();
+    _rewardedAd = null;
+    _isRewardedAdLoaded = false;
+  }
+
   void dispose() {
     disposeBannerAd();
     disposeInterstitialAd();
+    disposeRewardedAd();
   }
 }
